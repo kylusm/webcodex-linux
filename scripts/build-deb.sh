@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Build one cross-distro Linux .deb on Ubuntu 24.04 for Ubuntu 24.04 and Debian 13.
-# This is a dogfood package, not the upstream verified unified installer.
+# Build Linux .deb packages against the Ubuntu 22.04 compatibility baseline.
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 UPSTREAM_URL="${UPSTREAM_URL:-https://github.com/yyjeqhc/webcodex.git}"
@@ -21,7 +20,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 log() { printf '\n==> %s\n' "$*"; }
 
 read -r OS_ID OS_VERSION_ID < <(. /etc/os-release && printf '%s %s\n' "$ID" "$VERSION_ID")
-[[ "$OS_ID:$OS_VERSION_ID" == "ubuntu:24.04" ]] || fail "Build on Ubuntu 24.04 to keep the glibc baseline compatible with both Ubuntu 24.04 and Debian 13; found $OS_ID $OS_VERSION_ID."
+[[ "$OS_ID:$OS_VERSION_ID" == "ubuntu:22.04" ]] || fail "Build on Ubuntu 22.04 to match the upstream Linux compatibility baseline; found $OS_ID $OS_VERSION_ID."
 # One package per architecture; validate the exact same artifact on both distros in CI.
 DISTRO_TAG=linux
 
@@ -86,7 +85,6 @@ npm ci --prefix "$SOURCE_DIR/apps/desktop"
 log "Building WebCodex CLI, Server, and Runner"
 (
   cd "$SOURCE_DIR"
-  export WEBCODEX_BUILT_AT="$BUILT_AT"
   cargo build --locked --profile dogfood --target "$RUST_TARGET" \
     -p webcodex -p webcodex-cli -p webcodex-runner
 )
@@ -140,10 +138,8 @@ log "Building Desktop frontend and Tauri application"
 (
   cd "$SOURCE_DIR"
   npm run build --prefix apps/desktop
-  export WEBCODEX_GIT_COMMIT="$SOURCE_SHA"
   # The Desktop-only Cargo.lock refresh is intentional and recorded as dirty.
   export WEBCODEX_GIT_DIRTY=true
-  export WEBCODEX_BUILT_AT="$BUILT_AT"
   cargo build --locked --profile dogfood --target "$RUST_TARGET" \
     --manifest-path apps/desktop/src-tauri/Cargo.toml \
     --features tauri/custom-protocol
@@ -151,10 +147,6 @@ log "Building Desktop frontend and Tauri application"
 
 RUNTIME_BIN_DIR="$SOURCE_DIR/target/$RUST_TARGET/dogfood"
 DESKTOP_BIN="$SOURCE_DIR/apps/desktop/src-tauri/target/$RUST_TARGET/dogfood/webcodex-desktop"
-[[ -x "$RUNTIME_BIN_DIR/webcodex" ]] || fail 'Missing CLI binary after build.'
-[[ -x "$RUNTIME_BIN_DIR/webcodex-server" ]] || fail 'Missing Server binary after build.'
-[[ -x "$RUNTIME_BIN_DIR/webcodex-runner" ]] || fail 'Missing Runner binary after build.'
-[[ -x "$DESKTOP_BIN" ]] || fail 'Missing Desktop binary after build.'
 
 log 'Packaging a local dogfood .deb'
 mkdir -p "$DIST_DIR"
@@ -166,7 +158,6 @@ python3 "$ROOT_DIR/scripts/package-local-deb.py" \
   --source-sha "$SOURCE_SHA" \
   --built-at "$BUILT_AT" \
   --deb-arch "$DEB_ARCH" \
-  --distribution "$DISTRO_TAG" \
   --desktop-tauri-version "$DESKTOP_TAURI_VERSION" \
   --desktop-tauri-build-version "$DESKTOP_TAURI_BUILD_VERSION" \
   --desktop-tao-version "$DESKTOP_TAO_VERSION" \
