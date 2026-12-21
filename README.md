@@ -39,7 +39,7 @@ Uninstalling the package does not delete user data in your home directory.
 
 ## Build from source
 
-Build on **Ubuntu 24.04** using the same architecture as the package you want to produce. Requirements:
+Build on **Ubuntu 22.04** using the same architecture as the package you want to produce. Requirements:
 
 - Node.js 22 and npm
 - Stable Rust toolchain
