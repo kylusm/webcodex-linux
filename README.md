@@ -6,15 +6,9 @@ Each package includes WebCodex Desktop and the matching CLI, Server, and Runner 
 
 ## Supported systems
 
-CI-verified distributions:
-
-- **Ubuntu 24.04 LTS**
-- **Debian 13 (Trixie)**
-
-Supported architectures:
-
-- **x86_64** (`amd64`)
-- **ARM64** (`arm64`)
+- **Debian 12 or later**
+- **Ubuntu 22.04 or later**
+- **x86_64** (`amd64`) and **ARM64** (`arm64`) architectures
 
 ## Download and install
 
