@@ -105,53 +105,32 @@ jobs:
           print("Verified package metadata, source identity, and framework lockfile")
           PY
 
-      - name: Test package on Ubuntu 22.04
+      - name: Test package on supported distributions
         run: |
           set -euo pipefail
-          docker run --rm \
-            -v "$PWD/dist:/dist:ro" \
-            ubuntu:22.04 bash -euo pipefail -c '
-              export DEBIAN_FRONTEND=noninteractive
-              apt-get update
-              apt-get install -y /dist/*.deb
-              for binary in webcodex webcodex-server webcodex-runner webcodex-desktop; do
-                "$binary" --build-info-json
-              done
-              for binary in \
-                /usr/lib/webcodex-desktop/webcodex-desktop \
-                /usr/lib/webcodex-desktop/webcodex-runtime/webcodex \
-                /usr/lib/webcodex-desktop/webcodex-runtime/webcodex-server \
-                /usr/lib/webcodex-desktop/webcodex-runtime/webcodex-runner; do
-                if ldd "$binary" 2>&1 | grep -F "not found"; then
-                  echo "Missing shared library: $binary" >&2
-                  exit 1
-                fi
-              done
-            '
-
-      - name: Test the same package on Debian 12
-        run: |
-          set -euo pipefail
-          docker run --rm \
-            -v "$PWD/dist:/dist:ro" \
-            debian:12 bash -euo pipefail -c '
-              export DEBIAN_FRONTEND=noninteractive
-              apt-get update
-              apt-get install -y /dist/*.deb
-              for binary in webcodex webcodex-server webcodex-runner webcodex-desktop; do
-                "$binary" --build-info-json
-              done
-              for binary in \
-                /usr/lib/webcodex-desktop/webcodex-desktop \
-                /usr/lib/webcodex-desktop/webcodex-runtime/webcodex \
-                /usr/lib/webcodex-desktop/webcodex-runtime/webcodex-server \
-                /usr/lib/webcodex-desktop/webcodex-runtime/webcodex-runner; do
-                if ldd "$binary" 2>&1 | grep -F "not found"; then
-                  echo "Missing shared library: $binary" >&2
-                  exit 1
-                fi
-              done
-            '
+          for image in ubuntu:22.04 debian:12; do
+            echo "Testing package on $image"
+            docker run --rm \
+              -v "$PWD/dist:/dist:ro" \
+              "$image" bash -euo pipefail -c '
+                export DEBIAN_FRONTEND=noninteractive
+                apt-get update
+                apt-get install -y /dist/*.deb
+                for binary in webcodex webcodex-server webcodex-runner webcodex-desktop; do
+                  "$binary" --build-info-json
+                done
+                for binary in \
+                  /usr/lib/webcodex-desktop/webcodex-desktop \
+                  /usr/lib/webcodex-desktop/webcodex-runtime/webcodex \
+                  /usr/lib/webcodex-desktop/webcodex-runtime/webcodex-server \
+                  /usr/lib/webcodex-desktop/webcodex-runtime/webcodex-runner; do
+                  if ldd "$binary" 2>&1 | grep -F "not found"; then
+                    echo "Missing shared library: $binary" >&2
+                    exit 1
+                  fi
+                done
+              '
+          done
 
       - name: Upload Linux packages
         uses: actions/upload-artifact@v4
