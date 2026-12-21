@@ -8,15 +8,8 @@ on:
         required: false
         default: v0.5.2
         type: string
-  schedule:
-    - cron: "35 8 * * *"
   push:
-    branches: [main, "fix/**"]
     tags: ["v*"]
-    paths:
-      - "README.md"
-      - "scripts/**"
-      - ".github/workflows/build-deb.yml"
 
 permissions:
   contents: read
