@@ -23,6 +23,8 @@ from pathlib import Path
 BINARIES = ("webcodex", "webcodex-server", "webcodex-runner")
 VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$")
 SOURCE_RE = re.compile(r"^[0-9a-f]{40}$")
+PACKAGE_PLATFORM = "linux"
+
 ARCHES = {
     "amd64": ("x86_64", "x86_64-unknown-linux-gnu"),
     "arm64": ("aarch64", "aarch64-unknown-linux-gnu"),
@@ -127,7 +129,7 @@ def build(args: argparse.Namespace) -> tuple[Path, dict]:
 
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    package_name = f"webcodex-desktop-{args.version}-{args.distribution}-{args.deb_arch}.deb"
+    package_name = f"webcodex-desktop-{args.version}-{PACKAGE_PLATFORM}-{args.deb_arch}.deb"
     output = output_dir / package_name
     output.unlink(missing_ok=True)
     output.with_name(output.name + ".sha256").unlink(missing_ok=True)
@@ -175,7 +177,7 @@ Section: devel
 Priority: optional
 Architecture: {args.deb_arch}
 Maintainer: WebCodex Desktop local build <noreply@github.com>
-Depends: libwebkit2gtk-4.1-0, libgtk-3-0t64, libayatana-appindicator3-1, libxdo3
+Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libayatana-appindicator3-1, librsvg2-2, libxdo3
 Description: WebCodex Desktop local dogfood build
  Native Desktop application and matching CLI, Server, and Runner binaries.
  This package is built from upstream source for local testing. It is not an
@@ -222,10 +224,10 @@ Description: WebCodex Desktop local dogfood build
         "upstream_repository": "https://github.com/yyjeqhc/webcodex",
         "source_sha": args.source_sha,
         "source_built_at": args.built_at,
-        "platform": args.distribution,
+        "platform": PACKAGE_PLATFORM,
         "build_os": platform.freedesktop_os_release(),
-        "build_baseline": "ubuntu-24.04",
-        "supported_distributions": ["Ubuntu 24.04", "Debian 13 (Trixie)"],
+        "build_baseline": "ubuntu-22.04",
+        "supported_distributions": ["Debian 12 or later", "Ubuntu 22.04 or later"],
         "architecture": args.deb_arch,
         "build_info": build_info,
         "desktop_framework": {
@@ -250,7 +252,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--built-at", required=True)
     parser.add_argument("--deb-arch", choices=tuple(ARCHES), required=True)
-    parser.add_argument("--distribution", choices=("linux",), required=True)
     parser.add_argument("--desktop-tauri-version", required=True)
     parser.add_argument("--desktop-tauri-build-version", required=True)
     parser.add_argument("--desktop-tao-version", required=True)
