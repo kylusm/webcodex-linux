@@ -9,7 +9,10 @@ on:
         default: v0.5.2
         type: string
   push:
+    branches: [main, "fix/**"]
     tags: ["v*"]
+    paths:
+      - "scripts/**"
 
 permissions:
   contents: read
@@ -20,7 +23,7 @@ concurrency:
 
 jobs:
   build-linux:
-    name: Linux ${{ matrix.arch }} (single Ubuntu build, dual-distro verification)
+    name: Linux ${{ matrix.arch }} (Ubuntu 22.04 baseline)
     strategy:
       fail-fast: false
       matrix:
@@ -38,28 +41,30 @@ jobs:
       - name: Check out builder repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install native build dependencies
+      - name: Build Linux package in Ubuntu 22.04
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential pkg-config libssl-dev libgtk-3-dev \
-            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-            librsvg2-dev libxdo-dev patchelf dpkg-dev git curl python3
-
-      - name: Set up stable Rust
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          rustc --version
-          cargo --version
-
-      - name: Build one Linux .deb
-        run: bash ./scripts/build-deb.sh
+          set -euo pipefail
+          mkdir -p dist
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            -e UPSTREAM_REF \
+            ubuntu:22.04 \
+            bash -euo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential ca-certificates curl dpkg-dev git gnupg \
+                libayatana-appindicator3-dev libgtk-3-dev libssl-dev \
+                libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf \
+                pkg-config python3
+              curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+              apt-get install -y --no-install-recommends nodejs
+              curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
+                | sh -s -- -y --profile minimal --default-toolchain none
+              source "$HOME/.cargo/env"
+              bash ./scripts/build-deb.sh
+            '
 
       - name: Verify package metadata and checksum
         shell: bash
@@ -73,13 +78,15 @@ jobs:
           python3 - "${deb[0]}.json" "${{ matrix.arch }}" <<'PY'
           import json
           import sys
+
           with open(sys.argv[1], encoding="utf-8") as stream:
               metadata = json.load(stream)
+
           assert metadata["platform"] == "linux"
-          assert metadata["build_baseline"] == "ubuntu-24.04"
+          assert metadata["build_baseline"] == "ubuntu-22.04"
           assert metadata["supported_distributions"] == [
-              "Ubuntu 24.04",
-              "Debian 13 (Trixie)",
+              "Debian 12 or later",
+              "Ubuntu 22.04 or later",
           ]
           assert metadata["architecture"] == sys.argv[2]
           assert metadata["desktop_framework"] == {
@@ -88,21 +95,22 @@ jobs:
               "tao": "0.37.3",
               "wry": "0.57.0",
           }
+
           build_info = metadata["build_info"]
           assert build_info["webcodex-desktop"]["git_dirty"] is True
           for binary in ("webcodex", "webcodex-server", "webcodex-runner"):
               assert build_info[binary]["git_dirty"] is False
           assert len({item["git_commit"] for item in build_info.values()}) == 1
           assert len({item["built_at"] for item in build_info.values()}) == 1
-          print("Verified source identity, framework overlay, and Linux package metadata")
+          print("Verified package metadata, source identity, and framework lockfile")
           PY
 
-      - name: Test the same package on Ubuntu 24.04
+      - name: Test package on Ubuntu 22.04
         run: |
           set -euo pipefail
           docker run --rm \
             -v "$PWD/dist:/dist:ro" \
-            ubuntu:24.04 bash -euo pipefail -c '
+            ubuntu:22.04 bash -euo pipefail -c '
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
               apt-get install -y /dist/*.deb
@@ -121,12 +129,12 @@ jobs:
               done
             '
 
-      - name: Test the exact same package on Debian 13.8
+      - name: Test the same package on Debian 12
         run: |
           set -euo pipefail
           docker run --rm \
             -v "$PWD/dist:/dist:ro" \
-            debian:13.8 bash -euo pipefail -c '
+            debian:12 bash -euo pipefail -c '
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
               apt-get install -y /dist/*.deb
@@ -145,7 +153,7 @@ jobs:
               done
             '
 
-      - name: Upload Linux .deb and build metadata
+      - name: Upload Linux packages
         uses: actions/upload-artifact@v4
         with:
           name: webcodex-desktop-linux-${{ matrix.arch }}
@@ -184,6 +192,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
+
           packages = sorted(Path("dist").glob("*.deb.json"))
           assert len(packages) == 2, packages
           architectures = set()
@@ -193,7 +202,7 @@ jobs:
               assert metadata["platform"] == "linux"
               architectures.add(metadata["architecture"])
           assert architectures == {"amd64", "arm64"}, architectures
-          print("Release assets contain one verified Linux package per architecture")
+          print("Release assets contain one package per architecture")
           PY
 
       - name: Create GitHub Release
@@ -204,4 +213,4 @@ jobs:
             dist/*.deb dist/*.deb.sha256 dist/*.deb.json \
             --verify-tag \
             --title "WebCodex Desktop $GITHUB_REF_NAME (Linux)" \
-            --notes "Independent Linux .deb packaging for Ubuntu 24.04 and Debian 13. Built from the matching upstream WebCodex tag. This is not an upstream WebCodex release."
+            --notes "Independent Linux .deb packages for Debian 12+ and Ubuntu 22.04+, x86_64 and ARM64. Built from the matching upstream WebCodex tag. This is not an upstream WebCodex release."
