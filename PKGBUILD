@@ -7,7 +7,7 @@ arch=('x86_64' 'aarch64')
 url='https://github.com/yyjeqhc/webcodex'
 license=('AGPL-3.0-only')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'librsvg' 'xdotool')
-makedepends=('base-devel' 'git' 'rust' 'nodejs' 'npm' 'python' 'openssl' 'pkgconf')
+makedepends=('base-devel' 'git' 'rustup' 'nodejs-lts-jod' 'npm' 'python' 'openssl' 'pkgconf')
 options=(!strip)
 
 build() {
