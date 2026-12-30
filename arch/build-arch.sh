@@ -89,6 +89,12 @@ log "Refreshing the AWS-LC linker fix for the current Linux toolchain"
 # U+0001-prefixed bindings that can fail to link with non-LLVM Rust backends.
 export AWS_LC_SYS_NO_U1_BINDINGS=1
 
+# Arch's Rust toolchain injects LLD as the default linker. In this build,
+# LLD fails to extract the AWS-LC static archive members even though the
+# symbols are present. Use GNU ld.bfd explicitly for all Cargo link steps.
+unset CARGO_ENCODED_RUSTFLAGS
+export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-fuse-ld=bfd"
+
 log "Building WebCodex CLI, Server, and Runner"
 (
   cd "$SOURCE_DIR"
