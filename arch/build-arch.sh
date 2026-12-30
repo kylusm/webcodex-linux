@@ -71,6 +71,7 @@ export WEBCODEX_GIT_DIRTY=false
 export WEBCODEX_BUILT_AT="$BUILT_AT"
 VERSION="$(node -e 'const c=require(process.argv[1]); process.stdout.write(c.version)' "$SOURCE_DIR/apps/desktop/src-tauri/tauri.conf.json")"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]] || fail "Unexpected Desktop version: $VERSION"
+[[ -z "${PKGVER:-}" || "$VERSION" == "$PKGVER" ]] || fail "Upstream Desktop version $VERSION does not match PKGBUILD pkgver $PKGVER."
 
 log "Installing JavaScript dependencies"
 npm ci --prefix "$SOURCE_DIR/frontend"
