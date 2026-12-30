@@ -98,7 +98,9 @@ export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-fuse-ld=bfd"
 log "Building WebCodex CLI, Server, and Runner"
 (
   cd "$SOURCE_DIR"
-  cargo build --locked --profile dogfood --target "$RUST_TARGET" \
+  rustc --version --verbose
+  cargo --version
+  cargo build -vv --locked --profile dogfood --target "$RUST_TARGET" \
     -p webcodex -p webcodex-cli -p webcodex-runner
 )
 
