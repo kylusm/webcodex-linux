@@ -77,6 +77,14 @@ log "Installing JavaScript dependencies"
 npm ci --prefix "$SOURCE_DIR/frontend"
 npm ci --prefix "$SOURCE_DIR/apps/desktop"
 
+log "Refreshing the AWS-LC linker fix for the current Linux toolchain"
+(
+  cd "$SOURCE_DIR"
+  # aws-lc-rs 1.18.2 / aws-lc-sys 0.46.0 fixes missing native AWS-LC
+  # symbols seen with current Arch linkers; keep this change in the build copy.
+  cargo update --package aws-lc-rs --precise 1.18.2
+)
+
 log "Building WebCodex CLI, Server, and Runner"
 (
   cd "$SOURCE_DIR"
