@@ -85,6 +85,10 @@ log "Refreshing the AWS-LC linker fix for the current Linux toolchain"
   cargo update --package aws-lc-rs --precise 1.18.2
 )
 
+# Force conventional symbol names for AWS-LC. This avoids the special
+# U+0001-prefixed bindings that can fail to link with non-LLVM Rust backends.
+export AWS_LC_SYS_NO_U1_BINDINGS=1
+
 log "Building WebCodex CLI, Server, and Runner"
 (
   cd "$SOURCE_DIR"
