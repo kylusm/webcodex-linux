@@ -33,7 +33,6 @@ command -v cargo >/dev/null || fail 'Cargo is required.'
 command -v rustc >/dev/null || fail 'rustc is required.'
 command -v node >/dev/null || fail 'Node.js 22 is required.'
 command -v npm >/dev/null || fail 'npm is required.'
-command -v dpkg-deb >/dev/null || fail 'dpkg-deb is required (install dpkg-dev).'
 
 NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
 [[ "$NODE_MAJOR" == 22 ]] || fail "Node.js 22 is required; found $(node --version)."
