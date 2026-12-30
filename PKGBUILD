@@ -13,6 +13,7 @@ options=(!strip)
 build() {
   cd "$startdir"
   export UPSTREAM_REF="v${pkgver}"
+  export PKGVER="${pkgver}"
   export ARCH_PKGROOT="$srcdir/package-root"
   bash ./arch/build-arch.sh
 }
