@@ -8,7 +8,7 @@ Install the build toolchain and runtime libraries, then from the repository root
 
     makepkg -si
 
-The PKGBUILD targets x86_64 and aarch64. It builds upstream tag v0.5.2 by default. To move to another upstream release, update pkgver in PKGBUILD. The Tauri/Tao/Wry lockfile workaround remains scoped to the Desktop app, matching the existing Debian build.
+The initial PKGBUILD targets x86_64. ARM64 remains a possible follow-up, but needs an Arch ARM dependency/toolchain validation first. It builds upstream tag v0.5.2 by default. To move to another upstream release, update pkgver in PKGBUILD. The Tauri/Tao/Wry lockfile workaround remains scoped to the Desktop app, matching the existing Debian build.
 
 To build without installing, run makepkg -s. The package installs the Desktop app, CLI, Server, Runner, application launcher, icon, and build identity metadata. Executables are webcodex-desktop, webcodex, webcodex-server, and webcodex-runner.
 
